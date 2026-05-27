@@ -1,0 +1,10 @@
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+aiomqtt==1.2.1
+influxdb-client[async]==1.43.0
+python-jose[cryptography]==3.3.0
+pywebpush==2.3.0
+sqlalchemy[asyncio]==2.0.30
+asyncpg==0.29.0
+pydantic==2.7.1
+python-dotenv==1.0.1

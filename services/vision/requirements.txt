@@ -1,0 +1,13 @@
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+aiomqtt==1.2.1
+opencv-python-headless==4.9.0.80
+numpy==1.26.4
+minio==7.2.7
+sqlalchemy[asyncio]==2.0.30
+asyncpg==0.29.0
+python-jose[cryptography]==3.3.0
+pydantic==2.7.1
+python-dotenv==1.0.1
+# Untuk YOLOv8 full inference (opsional, butuh lebih banyak memory):
+# ultralytics==8.2.0

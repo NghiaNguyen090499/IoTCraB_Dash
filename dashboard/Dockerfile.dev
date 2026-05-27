@@ -1,0 +1,25 @@
+# ==============================================================
+# @nhom      : cuaLot-system / Dashboard
+# @chucnang  : Dockerfile DEVELOPMENT — Vite dev server với HMR
+#              - Dùng node image (không build production)
+#              - npm run dev → hot module replacement
+#              - Sửa file trên host → tự động reload trên browser
+# @lienquan  : docker-compose.yml, dashboard/package.json
+# @alias     : docker, dev, vite, hmr, dashboard
+# ==============================================================
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Cài dependencies trước (cache layer)
+COPY package*.json ./
+RUN npm ci
+
+# Source code được mount qua volume, không cần COPY
+# COPY . .  ← bỏ qua trong dev mode
+
+EXPOSE 3000
+
+# Chạy Vite dev server — hỗ trợ HMR qua WebSocket
+CMD ["npm", "run", "dev"]

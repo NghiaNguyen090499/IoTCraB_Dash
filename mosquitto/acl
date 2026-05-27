@@ -1,0 +1,31 @@
+# ==============================================================
+# @nhom      : cuaLot-system / Infrastructure / MQTT
+# @chucnang  : ACL (Access Control List) cho Mosquitto
+#              Phân quyền publish/subscribe theo username
+# @lienquan  : mosquitto/mosquitto.conf, mosquitto/passwd
+# @alias     : mqtt, acl, permissions, security
+# ==============================================================
+
+# ── ESP32 Devices ─────────────────────────────────────────────
+# Username phải trùng device_id.
+# Ví dụ user MQTT: esp32cam_001 chỉ được ghi/đọc topic cuaLot/esp32cam_001/...
+pattern write cuaLot/%u/sensor/#
+pattern write cuaLot/%u/camera/#
+pattern write cuaLot/%u/status
+pattern write cuaLot/%u/ack/#
+pattern read  cuaLot/%u/control/#
+pattern read  cuaLot/%u/ota/#
+
+# ── Backend Services (backend_server) ─────────────────────────
+# Full access để subscribe sensor + publish control
+user backend_server
+topic readwrite cuaLot/#
+
+# ── Dashboard (dashboard_client) ──────────────────────────────
+# Chỉ đọc: sensor + camera + status + alerts
+# Không được publish control trực tiếp (phải qua API)
+user dashboard_client
+topic read cuaLot/+/sensor/#
+topic read cuaLot/+/camera/#
+topic read cuaLot/+/status
+topic read cuaLot/alerts/#

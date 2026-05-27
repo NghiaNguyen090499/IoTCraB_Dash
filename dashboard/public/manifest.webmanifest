@@ -1,0 +1,18 @@
+{
+  "name": "cuaLot IoT",
+  "short_name": "cuaLot",
+  "description": "Dashboard giam sat va canh bao IoT cho trai nuoi cua lot",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f1117",
+  "theme_color": "#3b82f6",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

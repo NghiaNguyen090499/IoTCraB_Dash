@@ -1,0 +1,112 @@
+%% cuaLot IoT - Thuat toan du lieu cam bien tu ESP32 den Dashboard
+%% Cap nhat: 2026-05-24
+%%
+%% Ghi chu bao mat:
+%% - serializeJson() chi la dong goi payload JSON, khong phai ma hoa du lieu ung dung.
+%% - Ma hoa tren duong truyen duoc thuc hien boi MQTT TLS 8883 (ESP32 -> Mosquitto)
+%%   va HTTPS/WSS 443 (browser Dashboard -> Nginx -> Mosquitto/API).
+
+flowchart TD
+  Start([ESP32 boot]) --> InitHW[Khoi tao hardware<br/>relay off, IR off, DHT11, DS18B20, camera]
+  InitHW --> Wifi[Ket noi WiFi]
+  Wifi --> Time[NTP sync de verify chung chi TLS]
+  Time --> MqttInit[MQTT init<br/>WiFiClientSecure set CA cert<br/>PubSubClient buffer 64KB]
+  MqttInit --> MqttConnect{MQTT TLS<br/>connected?}
+  MqttConnect -- No --> Retry[Cho reconnect interval<br/>thu ket noi lai]
+  Retry --> MqttConnect
+  MqttConnect -- Yes --> Subscribe[Subscribe control topics<br/>control/relay, ir, camera, config, ota]
+  Subscribe --> Online[Publish retained status online]
+  Online --> Loop[[Main loop moi 10ms]]
+
+  Loop --> FeedWdt[Feed watchdog<br/>xu ly OTA va mqtt_loop]
+  FeedWdt --> SensorDue{Den chu ky<br/>SENSOR_INTERVAL_SEC?}
+  SensorDue -- No --> StatusDue{Den chu ky<br/>STATUS_INTERVAL_SEC?}
+
+  SensorDue -- Yes --> ReadDht[Doc DHT11<br/>readTemperature, readHumidity]
+  ReadDht --> ValidateDht{temp_air -10..60<br/>humidity 0..100<br/>khong NaN?}
+  ValidateDht -- No --> SkipDht[Bo qua publish DHT11]
+  ValidateDht -- Yes --> EncodeDht[Serialize JSON<br/>{temp_air, humidity, ts}<br/>round 0.1]
+  EncodeDht --> PublishDht[Publish MQTT<br/>cuaLot/{device_id}/sensor/dht11]
+
+  PublishDht --> DsReady{DS18B20 da doi<br/>conversion >= 750ms?}
+  SkipDht --> DsReady
+  DsReady -- No --> RequestDs[Request DS18B20 conversion<br/>non-blocking cho lan sau]
+  DsReady -- Yes --> ReadDs[Doc DS18B20<br/>getTempCByIndex(0)]
+  ReadDs --> ValidateDs{temp_water hop le<br/>khong -127, trong range?}
+  ValidateDs -- No --> SkipDs[Bo qua publish water temp]
+  ValidateDs -- Yes --> EncodeDs[Serialize JSON<br/>{temp_water, ts}<br/>round 0.01]
+  EncodeDs --> PublishDs[Publish MQTT<br/>cuaLot/{device_id}/sensor/water]
+  PublishDs --> RequestDs
+  SkipDs --> RequestDs
+
+  RequestDs --> DevkitWater{Neu la ESP32 DevKit<br/>co water level ADC?}
+  DevkitWater -- No --> StatusDue
+  DevkitWater -- Yes --> ReadAdc[analogRead GPIO35<br/>water_level_raw]
+  ReadAdc --> CalcPct[Map raw 300..2400<br/>sang 0..100% va clamp]
+  CalcPct --> EncodeLevel[Serialize JSON<br/>{water_level_raw,<br/>water_level_percent,<br/>water_state, ts, device_id}]
+  EncodeLevel --> PublishLevel[Publish MQTT<br/>cuaLot/{device_id}/sensor/water_level]
+  PublishLevel --> StatusDue
+
+  StatusDue -- Yes --> EncodeStatus[Serialize JSON status<br/>online, wifi_rssi, uptime,<br/>heap, relay states]
+  EncodeStatus --> PublishStatus[Publish retained MQTT<br/>cuaLot/{device_id}/status]
+  StatusDue -- No --> WifiCheck{WiFi connected?}
+  PublishStatus --> WifiCheck
+  WifiCheck -- No --> WifiReconnect[WiFi.reconnect]
+  WifiReconnect --> Loop
+  WifiCheck -- Yes --> Loop
+
+  subgraph Transport["Ma hoa va van chuyen"]
+    Tls[Mosquitto listener 8883<br/>MQTT over TLS<br/>username/password + ACL]
+    Ws[Nginx /mqtt<br/>WSS 443 cho Dashboard]
+  end
+
+  PublishDht --> Tls
+  PublishDs --> Tls
+  PublishLevel --> Tls
+  PublishStatus --> Tls
+
+  subgraph Backend["Backend xu ly du lieu"]
+    SensorSvc[Sensor Service<br/>subscribe cuaLot/+/sensor/#<br/>va cuaLot/+/status]
+    ValidateBackend{Validate lan 2<br/>range va JSON schema}
+    Influx[(InfluxDB<br/>measurement sensor_data<br/>tags device_id, sensor_type)]
+    Push[Web Push alert<br/>neu vuot nguong]
+  end
+
+  Tls --> SensorSvc
+  SensorSvc --> ValidateBackend
+  ValidateBackend -- Sai --> Drop[Drop va log warning]
+  ValidateBackend -- Dung --> Influx
+  ValidateBackend -- Vuot nguong --> Push
+
+  subgraph Dashboard["Dashboard hien thi"]
+    Browser[React Dashboard]
+    MqttJs[mqtt.js connect WSS<br/>dashboard_client read-only]
+    UseMqtt[useMqtt hook<br/>subscribe sensor/dht11,<br/>sensor/water, sensor/water_level,<br/>status]
+    Store[Cap nhat state realtime<br/>sensorData, deviceStatus]
+    UI[Render Dashboard<br/>SensorCard, WaterLevelGauge,<br/>SensorChart]
+    ApiHistory[REST API history<br/>GET /api/v1/sensors/{device_id}/history<br/>Bearer JWT access token]
+  end
+
+  Browser --> MqttJs
+  MqttJs --> Ws
+  Ws --> Tls
+  Tls --> UseMqtt
+  UseMqtt --> Store
+  Store --> UI
+
+  Browser --> ApiHistory
+  ApiHistory --> SensorSvc
+  Influx --> ApiHistory
+  ApiHistory --> UI
+
+  classDef esp fill:#e0f2fe,stroke:#0284c7,color:#082f49
+  classDef security fill:#ecfdf5,stroke:#059669,color:#064e3b
+  classDef backend fill:#fef3c7,stroke:#d97706,color:#451a03
+  classDef dashboard fill:#f3e8ff,stroke:#7c3aed,color:#2e1065
+  classDef decision fill:#fff7ed,stroke:#ea580c,color:#431407
+
+  class Start,InitHW,Wifi,Time,MqttInit,Subscribe,Online,Loop,FeedWdt,ReadDht,EncodeDht,PublishDht,ReadDs,EncodeDs,PublishDs,RequestDs,ReadAdc,CalcPct,EncodeLevel,PublishLevel,EncodeStatus,PublishStatus,WifiReconnect esp
+  class Tls,Ws security
+  class SensorSvc,ValidateBackend,Influx,Push,Drop backend
+  class Browser,MqttJs,UseMqtt,Store,UI,ApiHistory dashboard
+  class MqttConnect,SensorDue,ValidateDht,DsReady,ValidateDs,DevkitWater,StatusDue,WifiCheck decision

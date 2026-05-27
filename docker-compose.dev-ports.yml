@@ -1,0 +1,36 @@
+# Optional override for local debugging.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev-ports.yml up -d
+
+services:
+  influxdb:
+    ports:
+      - "8086:8086"
+
+  redis:
+    ports:
+      - "6379:6379"
+
+  minio:
+    ports:
+      - "9000:9000"
+      - "9002:9001"
+
+  auth-service:
+    ports:
+      - "8001:8001"
+
+  sensor-service:
+    ports:
+      - "8002:8002"
+
+  vision-service:
+    ports:
+      - "8003:8003"
+
+  device-control-service:
+    ports:
+      - "8004:8004"
+
+  dashboard:
+    ports:
+      - "3000:3000"

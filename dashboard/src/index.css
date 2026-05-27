@@ -1,0 +1,224 @@
+/**
+ * @nhom     : cuaLot-system / Dashboard
+ * @chucnang : Global CSS — design tokens, base styles, animations
+ *             Dark mode mặc định, dùng Inter + JetBrains Mono
+ * @lienquan : dashboard/tailwind.config.js, dashboard/src/main.jsx
+ * @alias    : css, styles, design-system, tokens
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── CSS Variables — Design Tokens ─────────────────────────── */
+:root {
+  --bg-primary:    #0f1117;
+  --bg-card:       #1a1d27;
+  --bg-card-hover: #1e2235;
+  --bg-sidebar:    #12151f;
+  --accent-blue:   #3b82f6;
+  --accent-green:  #22c55e;
+  --accent-red:    #ef4444;
+  --accent-amber:  #f59e0b;
+  --accent-purple: #8b5cf6;
+  --text-primary:  #f1f5f9;
+  --text-muted:    #64748b;
+  --border:        #2d3148;
+  --border-light:  #374262;
+}
+
+/* ── Base ───────────────────────────────────────────────────── */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+img,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+/* Scrollbar tùy chỉnh */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+/* ── Component Classes ──────────────────────────────────────── */
+@layer components {
+  /* Card */
+  .card {
+    @apply rounded-xl border p-4 transition-colors duration-200 sm:p-5;
+    background: var(--bg-card);
+    border-color: var(--border);
+  }
+  .card:hover {
+    border-color: var(--border-light);
+  }
+
+  /* Sensor value display */
+  .sensor-value {
+    font-family: 'JetBrains Mono', monospace;
+    @apply text-2xl font-semibold sm:text-3xl;
+  }
+
+  /* Badge */
+  .badge {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+  .badge-green  { @apply badge bg-green-500/15 text-green-400; }
+  .badge-red    { @apply badge bg-red-500/15 text-red-400; }
+  .badge-amber  { @apply badge bg-amber-500/15 text-amber-400; }
+  .badge-blue   { @apply badge bg-blue-500/15 text-blue-400; }
+  .badge-gray   { @apply badge bg-gray-500/15 text-gray-400; }
+
+  /* Button */
+  .btn {
+    @apply inline-flex min-h-[38px] items-center justify-center gap-2 px-3 py-2 rounded-lg sm:px-4
+           font-medium text-sm transition-all duration-200 cursor-pointer
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn text-white;
+    background: var(--accent-blue);
+  }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-danger {
+    @apply btn text-white;
+    background: var(--accent-red);
+  }
+  .btn-ghost {
+    @apply btn;
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover {
+    color: var(--text-primary);
+    border-color: var(--border-light);
+    background: var(--bg-card-hover);
+  }
+
+  .input {
+    @apply min-h-[38px] w-full rounded-lg border px-3 py-2 text-sm outline-none transition-colors;
+    color: var(--text-primary);
+    background: var(--bg-primary);
+    border-color: var(--border);
+  }
+  .input:focus {
+    border-color: var(--accent-blue);
+  }
+
+  /* MQTT Status Dot */
+  .mqtt-dot {
+    @apply w-2 h-2 rounded-full;
+  }
+  .mqtt-dot-online  { @apply mqtt-dot bg-green-400 animate-pulse; }
+  .mqtt-dot-offline { @apply mqtt-dot bg-red-400; }
+  .mqtt-dot-reconnecting { @apply mqtt-dot bg-amber-400 animate-pulse; }
+
+  /* Toggle Switch */
+  .toggle-switch {
+    @apply relative inline-flex h-6 w-11 items-center rounded-full
+           transition-colors duration-200 cursor-pointer;
+  }
+  .toggle-switch-on  { background: var(--accent-green); }
+  .toggle-switch-off { background: var(--border); }
+  .toggle-thumb {
+    @apply inline-block h-4 w-4 rounded-full bg-white shadow
+           transition-transform duration-200;
+  }
+
+  /* Sidebar Nav Item */
+  .nav-item {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg
+           text-sm font-medium transition-all duration-150 cursor-pointer;
+    color: var(--text-muted);
+  }
+  .nav-item:hover {
+    color: var(--text-primary);
+    background: var(--bg-card);
+  }
+  .nav-item.active {
+    color: var(--text-primary);
+    background: var(--bg-card-hover);
+    border-left: 2px solid var(--accent-blue);
+  }
+
+  /* Alert Banner */
+  .alert-banner {
+    @apply flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl border sm:flex-nowrap;
+    animation: slideInDown 0.3s ease-out;
+  }
+  .alert-molting {
+    @apply alert-banner;
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.3);
+  }
+  .alert-warning {
+    @apply alert-banner;
+    background: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+  .alert-info {
+    @apply alert-banner;
+    background: rgba(59, 130, 246, 0.1);
+    border-color: rgba(59, 130, 246, 0.3);
+  }
+  .alert-success {
+    @apply alert-banner;
+    background: rgba(34, 197, 94, 0.1);
+    border-color: rgba(34, 197, 94, 0.3);
+  }
+}
+
+/* ── Animations ─────────────────────────────────────────────── */
+@keyframes slideInDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.3; }
+}
+
+.animate-blink { animation: blink 1.5s ease-in-out infinite; }
+
+/* ── Recharts Dark Theme ─────────────────────────────────────── */
+.recharts-cartesian-grid-horizontal line,
+.recharts-cartesian-grid-vertical line {
+  stroke: var(--border);
+}
+.recharts-text {
+  fill: var(--text-muted);
+  font-size: 12px;
+}
+.recharts-tooltip-wrapper .recharts-default-tooltip {
+  background: var(--bg-card) !important;
+  border-color: var(--border) !important;
+  border-radius: 8px !important;
+}
